@@ -1,0 +1,1212 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>股票监控工具</title>
+  <style>
+    :root {
+      --primary: #6366f1;
+      --primary-dark: #4f46e5;
+      --success: #10b981;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #1e293b;
+      --text-muted: #94a3b8;
+      --border: #e2e8f0;
+      --shadow: 0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.06);
+      --shadow-lg: 0 10px 25px rgba(0,0,0,0.08), 0 4px 10px rgba(0,0,0,0.04);
+      --radius: 12px;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+
+    /* ===== Header ===== */
+    .header {
+      background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 50%, #a78bfa 100%);
+      color: white;
+      padding: 20px 0;
+      box-shadow: 0 4px 20px rgba(99,102,241,0.3);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    .header-inner {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 0 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .header h1 {
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+    }
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .status-badge {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      padding: 6px 14px;
+      background: rgba(255,255,255,0.2);
+      border-radius: 20px;
+      backdrop-filter: blur(4px);
+    }
+    .status-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: #4ade80;
+      animation: pulse 2s infinite;
+    }
+    .status-dot.stopped { background: #fbbf24; animation: none; }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 16px;
+      border: none;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .btn:hover { transform: translateY(-1px); }
+    .btn:active { transform: translateY(0); }
+
+    .btn-white {
+      background: rgba(255,255,255,0.25);
+      color: white;
+      backdrop-filter: blur(4px);
+    }
+    .btn-white:hover { background: rgba(255,255,255,0.35); }
+
+    .btn-primary {
+      background: var(--primary);
+      color: white;
+    }
+    .btn-primary:hover { background: var(--primary-dark); }
+
+    .btn-success {
+      background: var(--success);
+      color: white;
+    }
+    .btn-success:hover { background: #059669; }
+
+    .btn-danger {
+      background: var(--danger);
+      color: white;
+    }
+    .btn-danger:hover { background: #dc2626; }
+
+    .btn-outline {
+      background: transparent;
+      color: var(--text);
+      border: 1.5px solid var(--border);
+    }
+    .btn-outline:hover { background: #f8fafc; border-color: #cbd5e1; }
+
+    .btn-sm { padding: 5px 10px; font-size: 12px; }
+    .btn-icon {
+      width: 32px; height: 32px; padding: 0;
+      display: inline-flex; align-items: center; justify-content: center;
+      border-radius: 8px;
+    }
+
+    /* ===== Layout ===== */
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 24px;
+    }
+
+    /* ===== Card ===== */
+    .card {
+      background: var(--card);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      margin-bottom: 20px;
+      overflow: hidden;
+    }
+    .card-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .card-header h2 {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .card-body { padding: 20px; }
+
+    /* ===== Add Stock Form ===== */
+    .form-row {
+      display: flex;
+      gap: 10px;
+      align-items: flex-end;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .form-group label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .form-group input {
+      padding: 9px 12px;
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.2s;
+      font-family: inherit;
+    }
+    .form-group input:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(99,102,241,0.1);
+    }
+    .form-group input::placeholder { color: #cbd5e1; }
+
+    .stock-info {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 16px;
+      background: #f8fafc;
+      border-radius: 8px;
+      margin-bottom: 14px;
+      font-size: 14px;
+    }
+    .stock-info.hidden { display: none; }
+    .stock-info .stock-name { font-weight: 700; }
+    .stock-info .stock-price { font-weight: 600; color: var(--primary); }
+
+    .alert-inputs-wrapper {
+      display: flex;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+    .alert-group {
+      flex: 1;
+      min-width: 200px;
+    }
+    .alert-group h3 {
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .alert-group h3.high { color: var(--danger); }
+    .alert-group h3.low { color: var(--success); }
+
+    .alert-tag-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+    .alert-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 10px;
+      border-radius: 16px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .alert-tag.high { background: #fef2f2; color: var(--danger); }
+    .alert-tag.low { background: #f0fdf4; color: var(--success); }
+    .alert-tag .remove-tag {
+      cursor: pointer;
+      opacity: 0.6;
+      font-size: 16px;
+      line-height: 1;
+    }
+    .alert-tag .remove-tag:hover { opacity: 1; }
+
+    .alert-input-row {
+      display: flex;
+      gap: 6px;
+    }
+    .alert-input-row input {
+      flex: 1;
+      padding: 7px 10px;
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      font-size: 13px;
+      outline: none;
+    }
+    .alert-input-row input:focus {
+      border-color: var(--primary);
+    }
+
+    /* ===== Stock List ===== */
+    .stock-empty {
+      text-align: center;
+      padding: 48px 20px;
+      color: var(--text-muted);
+    }
+    .stock-empty svg {
+      width: 64px; height: 64px;
+      margin-bottom: 12px;
+      opacity: 0.3;
+    }
+
+    .stock-item {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+      transition: background 0.15s;
+    }
+    .stock-item:last-child { border-bottom: none; }
+    .stock-item:hover { background: #fafbfd; }
+
+    .stock-main {
+      flex: 1;
+      min-width: 0;
+    }
+    .stock-title {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      margin-bottom: 2px;
+    }
+    .stock-title .name {
+      font-size: 15px;
+      font-weight: 700;
+    }
+    .stock-title .code {
+      font-size: 12px;
+      color: var(--text-muted);
+      font-family: "SF Mono", monospace;
+    }
+
+    .stock-alerts-row {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-top: 6px;
+    }
+    .mini-tag {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 10px;
+    }
+    .mini-tag.high { background: #fef2f2; color: var(--danger); }
+    .mini-tag.low { background: #f0fdf4; color: #059669; }
+
+    .stock-price-col {
+      text-align: right;
+      min-width: 100px;
+    }
+    .stock-price-val {
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      font-variant-numeric: tabular-nums;
+    }
+    .stock-price-val.up { color: var(--danger); }
+    .stock-price-val.down { color: var(--success); }
+    .stock-change {
+      font-size: 12px;
+      font-weight: 600;
+      margin-top: 2px;
+    }
+    .stock-change.up { color: var(--danger); }
+    .stock-change.down { color: var(--success); }
+
+    .stock-actions {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    /* Toggle switch */
+    .toggle {
+      position: relative;
+      width: 40px; height: 22px;
+      cursor: pointer;
+    }
+    .toggle input { display: none; }
+    .toggle-slider {
+      position: absolute;
+      inset: 0;
+      background: #cbd5e1;
+      border-radius: 22px;
+      transition: 0.3s;
+    }
+    .toggle-slider::before {
+      content: '';
+      position: absolute;
+      top: 2px; left: 2px;
+      width: 18px; height: 18px;
+      background: white;
+      border-radius: 50%;
+      transition: 0.3s;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.15);
+    }
+    .toggle input:checked + .toggle-slider { background: var(--primary); }
+    .toggle input:checked + .toggle-slider::before { transform: translateX(18px); }
+
+    /* ===== Modal ===== */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(15,23,42,0.5);
+      backdrop-filter: blur(4px);
+      z-index: 1000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      visibility: hidden;
+      transition: all 0.25s;
+    }
+    .modal-overlay.active {
+      opacity: 1;
+      visibility: visible;
+    }
+    .modal {
+      background: var(--card);
+      border-radius: 16px;
+      box-shadow: var(--shadow-lg);
+      width: 90%;
+      max-width: 500px;
+      max-height: 80vh;
+      overflow-y: auto;
+      transform: translateY(20px);
+      transition: transform 0.25s;
+    }
+    .modal-overlay.active .modal {
+      transform: translateY(0);
+    }
+    .modal-header {
+      padding: 18px 24px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .modal-header h3 { font-size: 16px; font-weight: 700; }
+    .modal-close {
+      background: none;
+      border: none;
+      font-size: 20px;
+      cursor: pointer;
+      color: var(--text-muted);
+      padding: 4px;
+    }
+    .modal-close:hover { color: var(--text); }
+    .modal-body { padding: 20px 24px; }
+    .modal-footer {
+      padding: 16px 24px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+
+    /* ===== Settings ===== */
+    .settings-row {
+      display: flex;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+    .settings-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+    }
+    .settings-item label { color: var(--text-muted); font-weight: 600; font-size: 13px; }
+    .settings-item input {
+      width: 70px;
+      padding: 6px 10px;
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      font-size: 13px;
+      outline: none;
+      text-align: center;
+    }
+    .settings-item input:focus { border-color: var(--primary); }
+    .settings-item span { font-size: 13px; color: var(--text-muted); }
+
+    .update-time {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    /* ===== Toast ===== */
+    .toast-container {
+      position: fixed;
+      top: 80px;
+      right: 24px;
+      z-index: 2000;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .toast {
+      padding: 12px 18px;
+      background: var(--text);
+      color: white;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: var(--shadow-lg);
+      animation: slideIn 0.3s ease, fadeOut 0.3s ease 2.5s forwards;
+      max-width: 320px;
+    }
+    .toast.error { background: var(--danger); }
+    .toast.success { background: var(--success); }
+
+    @keyframes slideIn {
+      from { transform: translateX(100%); opacity: 0; }
+      to { transform: translateX(0); opacity: 1; }
+    }
+    @keyframes fadeOut {
+      to { opacity: 0; transform: translateY(-10px); }
+    }
+
+    /* ===== Responsive ===== */
+    @media (max-width: 640px) {
+      .container { padding: 16px; }
+      .header-inner { flex-wrap: wrap; gap: 10px; }
+      .stock-item { flex-wrap: wrap; }
+      .stock-price-col { text-align: left; min-width: auto; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <div class="header">
+    <div class="header-inner">
+      <h1>📊 股票监控</h1>
+      <div class="header-actions">
+        <div class="status-badge" id="statusBadge">
+          <span class="status-dot" id="statusDot"></span>
+          <span id="statusText">监控中</span>
+        </div>
+        <button class="btn btn-white" id="toggleMonitorBtn" onclick="toggleMonitor()">暂停</button>
+        <button class="btn btn-white" onclick="refreshPrices()">刷新</button>
+        <button class="btn btn-white btn-sm" onclick="testNotification()" title="测试通知">🔔</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toastContainer"></div>
+
+  <div class="container">
+
+    <!-- Add Stock -->
+    <div class="card">
+      <div class="card-header">
+        <h2>添加监控</h2>
+      </div>
+      <div class="card-body">
+        <div class="form-row">
+          <div class="form-group" style="flex:1; min-width: 160px;">
+            <label>股票代码</label>
+            <input type="text" id="inputCode" placeholder="如 sh600000 / hk00700" 
+                   onkeydown="if(event.key==='Enter')lookupStock()">
+          </div>
+          <button class="btn btn-outline" onclick="lookupStock()" style="margin-bottom:1px;">查询</button>
+        </div>
+
+        <div class="stock-info hidden" id="lookupInfo">
+          <span class="stock-name" id="lookupName">--</span>
+          <span class="stock-price" id="lookupPrice">--</span>
+          <span class="stock-change" id="lookupChange">--</span>
+        </div>
+
+        <div class="alert-inputs-wrapper">
+          <!-- High Alerts -->
+          <div class="alert-group">
+            <h3 class="high">📈 高价提醒</h3>
+            <div class="alert-tag-list" id="highTagList"></div>
+            <div class="alert-input-row">
+              <input type="number" step="any" id="inputHigh" placeholder="输入价格"
+                     onkeydown="if(event.key==='Enter')addHighAlert()">
+              <button class="btn btn-sm btn-outline" onclick="addHighAlert()">+ 添加</button>
+            </div>
+          </div>
+          <!-- Low Alerts -->
+          <div class="alert-group">
+            <h3 class="low">📉 低价提醒</h3>
+            <div class="alert-tag-list" id="lowTagList"></div>
+            <div class="alert-input-row">
+              <input type="number" step="any" id="inputLow" placeholder="输入价格"
+                     onkeydown="if(event.key==='Enter')addLowAlert()">
+              <button class="btn btn-sm btn-outline" onclick="addLowAlert()">+ 添加</button>
+            </div>
+          </div>
+        </div>
+
+        <div style="margin-top:16px; display:flex; justify-content:flex-end;">
+          <button class="btn btn-primary" onclick="addStock()">确认添加</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Stock List -->
+    <div class="card">
+      <div class="card-header">
+        <h2>监控列表</h2>
+        <span class="update-time" id="updateTime"></span>
+      </div>
+      <div id="stockList">
+        <div class="stock-empty" id="emptyState">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <path d="M3 3v18h18"/><path d="M7 16l4-6 4 4 4-8"/>
+          </svg>
+          <p>暂无监控股票<br><span style="font-size:13px">在上方添加你关注的股票</span></p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Settings -->
+    <div class="card">
+      <div class="card-header">
+        <h2>⚙️ 设置</h2>
+        <span class="update-time" id="platformInfo"></span>
+      </div>
+      <div class="card-body">
+        <div class="settings-row">
+          <div class="settings-item">
+            <label>检测间隔</label>
+            <input type="number" id="settingInterval" value="15" min="5" onchange="saveSettings()">
+            <span>秒</span>
+          </div>
+          <div class="settings-item">
+            <label>通知冷却</label>
+            <input type="number" id="settingCooldown" value="300" min="60" onchange="saveSettings()">
+            <span>秒</span>
+          </div>
+          <div class="settings-item">
+            <label>声音提醒</label>
+            <label class="toggle">
+              <input type="checkbox" id="settingSound" checked onchange="saveSettings()">
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+          <div class="settings-item">
+            <label>浏览器通知</label>
+            <button class="btn btn-sm btn-outline" id="browserNotifBtn" onclick="requestBrowserNotif()">
+              开启
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Edit Modal -->
+  <div class="modal-overlay" id="editModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="editModalTitle">编辑提醒价格</h3>
+        <button class="modal-close" onclick="closeEditModal()">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="alert-inputs-wrapper">
+          <div class="alert-group">
+            <h3 class="high">📈 高价提醒</h3>
+            <div class="alert-tag-list" id="editHighTagList"></div>
+            <div class="alert-input-row">
+              <input type="number" step="any" id="editInputHigh" placeholder="输入价格"
+                     onkeydown="if(event.key==='Enter')addEditHighAlert()">
+              <button class="btn btn-sm btn-outline" onclick="addEditHighAlert()">+ 添加</button>
+            </div>
+          </div>
+          <div class="alert-group">
+            <h3 class="low">📉 低价提醒</h3>
+            <div class="alert-tag-list" id="editLowTagList"></div>
+            <div class="alert-input-row">
+              <input type="number" step="any" id="editInputLow" placeholder="输入价格"
+                     onkeydown="if(event.key==='Enter')addEditLowAlert()">
+              <button class="btn btn-sm btn-outline" onclick="addEditLowAlert()">+ 添加</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" onclick="closeEditModal()">取消</button>
+        <button class="btn btn-primary" onclick="saveEditAlerts()">保存</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+// ============================================================
+// State
+// ============================================================
+let monitorRunning = true;
+let pendingHighAlerts = [];
+let pendingLowAlerts = [];
+let lookedUpCode = null;
+
+let editingStockId = null;
+let editHighAlerts = [];
+let editLowAlerts = [];
+
+// ============================================================
+// Toast
+// ============================================================
+function showToast(msg, type = '') {
+  const c = document.getElementById('toastContainer');
+  const t = document.createElement('div');
+  t.className = 'toast ' + type;
+  t.textContent = msg;
+  c.appendChild(t);
+  setTimeout(() => t.remove(), 3000);
+}
+
+// ============================================================
+// API Helpers
+// ============================================================
+async function api(url, method = 'GET', body = null) {
+  const opts = { method, headers: { 'Content-Type': 'application/json' } };
+  if (body) opts.body = JSON.stringify(body);
+  const res = await fetch(url, opts);
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || '请求失败');
+  return data;
+}
+
+// ============================================================
+// Lookup Stock
+// ============================================================
+async function lookupStock() {
+  const code = document.getElementById('inputCode').value.trim();
+  if (!code) return;
+
+  try {
+    const info = await api(`/api/stock/lookup?code=${encodeURIComponent(code)}`);
+    lookedUpCode = info.code;
+    const el = document.getElementById('lookupInfo');
+    el.classList.remove('hidden');
+    document.getElementById('lookupName').textContent = info.name;
+
+    const currency = info.code.startsWith('hk') ? 'HK$' : '¥';
+    document.getElementById('lookupPrice').textContent = `${currency}${info.price}`;
+
+    const changeEl = document.getElementById('lookupChange');
+    const pct = info.change_pct;
+    changeEl.textContent = `${pct >= 0 ? '+' : ''}${pct.toFixed(2)}%`;
+    changeEl.className = 'stock-change ' + (pct >= 0 ? 'up' : 'down');
+  } catch (e) {
+    showToast(e.message, 'error');
+    document.getElementById('lookupInfo').classList.add('hidden');
+    lookedUpCode = null;
+  }
+}
+
+// ============================================================
+// Pending Alerts (Add form)
+// ============================================================
+function renderPendingAlerts() {
+  renderTagList('highTagList', pendingHighAlerts, 'high',
+    idx => { pendingHighAlerts.splice(idx, 1); renderPendingAlerts(); });
+  renderTagList('lowTagList', pendingLowAlerts, 'low',
+    idx => { pendingLowAlerts.splice(idx, 1); renderPendingAlerts(); });
+}
+
+function addHighAlert() {
+  const input = document.getElementById('inputHigh');
+  const val = parseFloat(input.value);
+  if (isNaN(val) || val <= 0) { showToast('请输入有效价格', 'error'); return; }
+  if (!pendingHighAlerts.includes(val)) {
+    pendingHighAlerts.push(val);
+    pendingHighAlerts.sort((a, b) => b - a);
+  }
+  input.value = '';
+  renderPendingAlerts();
+}
+
+function addLowAlert() {
+  const input = document.getElementById('inputLow');
+  const val = parseFloat(input.value);
+  if (isNaN(val) || val <= 0) { showToast('请输入有效价格', 'error'); return; }
+  if (!pendingLowAlerts.includes(val)) {
+    pendingLowAlerts.push(val);
+    pendingLowAlerts.sort((a, b) => a - b);
+  }
+  input.value = '';
+  renderPendingAlerts();
+}
+
+// ============================================================
+// Add Stock
+// ============================================================
+async function addStock() {
+  if (!lookedUpCode) {
+    showToast('请先查询股票代码', 'error');
+    return;
+  }
+  if (pendingHighAlerts.length === 0 && pendingLowAlerts.length === 0) {
+    showToast('请至少设置一个提醒价格', 'error');
+    return;
+  }
+
+  try {
+    await api('/api/stocks', 'POST', {
+      code: lookedUpCode,
+      high_alerts: pendingHighAlerts,
+      low_alerts: pendingLowAlerts,
+    });
+    showToast('添加成功', 'success');
+
+    // Reset form
+    document.getElementById('inputCode').value = '';
+    document.getElementById('lookupInfo').classList.add('hidden');
+    lookedUpCode = null;
+    pendingHighAlerts = [];
+    pendingLowAlerts = [];
+    renderPendingAlerts();
+    loadStocks();
+  } catch (e) {
+    showToast(e.message, 'error');
+  }
+}
+
+// ============================================================
+// Load & Render Stocks
+// ============================================================
+async function loadStocks() {
+  try {
+    const stocks = await api('/api/stocks');
+    renderStocks(stocks);
+  } catch (e) {
+    console.error('Load stocks error:', e);
+  }
+}
+
+function renderStocks(stocks) {
+  const list = document.getElementById('stockList');
+  const empty = document.getElementById('emptyState');
+
+  // Remove all stock items but keep empty state
+  list.querySelectorAll('.stock-item').forEach(el => el.remove());
+
+  if (stocks.length === 0) {
+    empty.style.display = '';
+    return;
+  }
+  empty.style.display = 'none';
+
+  stocks.forEach(s => {
+    const currency = s.code.startsWith('hk') ? 'HK$' : '¥';
+    const price = s.current_price != null ? s.current_price : '--';
+    const changePct = s.change_pct != null ? s.change_pct : 0;
+    const priceClass = changePct >= 0 ? 'up' : 'down';
+    const changeSign = changePct >= 0 ? '+' : '';
+    const name = s.price_name || s.name || s.code;
+
+    const highTags = (s.high_alerts || [])
+      .map(v => `<span class="mini-tag high">↑ ${currency}${v}</span>`).join('');
+    const lowTags = (s.low_alerts || [])
+      .map(v => `<span class="mini-tag low">↓ ${currency}${v}</span>`).join('');
+
+    const item = document.createElement('div');
+    item.className = 'stock-item';
+    item.innerHTML = `
+      <div class="stock-main">
+        <div class="stock-title">
+          <span class="name">${name}</span>
+          <span class="code">${s.code}</span>
+          ${s.last_update ? `<span class="update-time">${s.last_update}</span>` : ''}
+        </div>
+        <div class="stock-alerts-row">${highTags}${lowTags}</div>
+      </div>
+      <div class="stock-price-col">
+        <div class="stock-price-val ${priceClass}">
+          ${price !== '--' ? currency + price : '--'}
+        </div>
+        <div class="stock-change ${priceClass}">
+          ${price !== '--' ? changeSign + changePct.toFixed(2) + '%' : ''}
+        </div>
+      </div>
+      <div class="stock-actions">
+        <label class="toggle" title="${s.enabled ? '点击暂停' : '点击启用'}">
+          <input type="checkbox" ${s.enabled ? 'checked' : ''}
+                 onchange="toggleStock('${s.id}', this.checked)">
+          <span class="toggle-slider"></span>
+        </label>
+        <button class="btn btn-sm btn-outline" onclick="openEditModal('${s.id}')" title="编辑">✏️</button>
+        <button class="btn btn-sm btn-outline" onclick="deleteStock('${s.id}')" title="删除">🗑️</button>
+      </div>
+    `;
+    list.appendChild(item);
+  });
+
+  const latestUpdate = stocks
+    .filter(s => s.last_update)
+    .map(s => s.last_update)
+    .sort()
+    .pop();
+  if (latestUpdate) {
+    document.getElementById('updateTime').textContent = `最近更新: ${latestUpdate}`;
+  }
+}
+
+// ============================================================
+// Toggle / Delete Stock
+// ============================================================
+async function toggleStock(id, enabled) {
+  try {
+    await api(`/api/stocks/${id}`, 'PUT', { enabled });
+  } catch (e) {
+    showToast(e.message, 'error');
+    loadStocks();
+  }
+}
+
+async function deleteStock(id) {
+  if (!confirm('确认删除该股票监控？')) return;
+  try {
+    await api(`/api/stocks/${id}`, 'DELETE');
+    showToast('已删除', 'success');
+    loadStocks();
+  } catch (e) {
+    showToast(e.message, 'error');
+  }
+}
+
+// ============================================================
+// Edit Modal
+// ============================================================
+function openEditModal(stockId) {
+  editingStockId = stockId;
+
+  api('/api/stocks').then(stocks => {
+    const s = stocks.find(x => x.id === stockId);
+    if (!s) return;
+    editHighAlerts = [...(s.high_alerts || [])];
+    editLowAlerts = [...(s.low_alerts || [])];
+
+    document.getElementById('editModalTitle').textContent = `编辑 ${s.name || s.code}`;
+    renderEditAlerts();
+    document.getElementById('editModal').classList.add('active');
+  });
+}
+
+function closeEditModal() {
+  document.getElementById('editModal').classList.remove('active');
+  editingStockId = null;
+}
+
+function renderEditAlerts() {
+  renderTagList('editHighTagList', editHighAlerts, 'high',
+    idx => { editHighAlerts.splice(idx, 1); renderEditAlerts(); });
+  renderTagList('editLowTagList', editLowAlerts, 'low',
+    idx => { editLowAlerts.splice(idx, 1); renderEditAlerts(); });
+}
+
+function addEditHighAlert() {
+  const input = document.getElementById('editInputHigh');
+  const val = parseFloat(input.value);
+  if (isNaN(val) || val <= 0) return;
+  if (!editHighAlerts.includes(val)) {
+    editHighAlerts.push(val);
+    editHighAlerts.sort((a, b) => b - a);
+  }
+  input.value = '';
+  renderEditAlerts();
+}
+
+function addEditLowAlert() {
+  const input = document.getElementById('editInputLow');
+  const val = parseFloat(input.value);
+  if (isNaN(val) || val <= 0) return;
+  if (!editLowAlerts.includes(val)) {
+    editLowAlerts.push(val);
+    editLowAlerts.sort((a, b) => a - b);
+  }
+  input.value = '';
+  renderEditAlerts();
+}
+
+async function saveEditAlerts() {
+  if (!editingStockId) return;
+  try {
+    await api(`/api/stocks/${editingStockId}`, 'PUT', {
+      high_alerts: editHighAlerts,
+      low_alerts: editLowAlerts,
+    });
+    showToast('已保存', 'success');
+    closeEditModal();
+    loadStocks();
+  } catch (e) {
+    showToast(e.message, 'error');
+  }
+}
+
+// ============================================================
+// Tag Renderer
+// ============================================================
+function renderTagList(containerId, values, type, removeFn) {
+  const el = document.getElementById(containerId);
+  el.innerHTML = values.map((v, i) =>
+    `<span class="alert-tag ${type}">${v}
+      <span class="remove-tag" onclick="event.stopPropagation();(${removeFn.toString()})(${i})">✕</span>
+    </span>`
+  ).join('');
+}
+
+// ============================================================
+// Monitor Control
+// ============================================================
+async function toggleMonitor() {
+  try {
+    if (monitorRunning) {
+      await api('/api/monitor/stop', 'POST');
+      monitorRunning = false;
+    } else {
+      await api('/api/monitor/start', 'POST');
+      monitorRunning = true;
+    }
+    updateStatusUI();
+  } catch (e) {
+    showToast(e.message, 'error');
+  }
+}
+
+function updateStatusUI() {
+  const dot = document.getElementById('statusDot');
+  const text = document.getElementById('statusText');
+  const btn = document.getElementById('toggleMonitorBtn');
+
+  if (monitorRunning) {
+    dot.className = 'status-dot';
+    text.textContent = '监控中';
+    btn.textContent = '暂停';
+  } else {
+    dot.className = 'status-dot stopped';
+    text.textContent = '已暂停';
+    btn.textContent = '启动';
+  }
+}
+
+async function refreshPrices() {
+  try {
+    await api('/api/refresh', 'POST');
+    await loadStocks();
+    showToast('已刷新', 'success');
+  } catch (e) {
+    showToast('刷新失败', 'error');
+  }
+}
+
+async function testNotification() {
+  try {
+    await api('/api/test_notification', 'POST');
+    showToast('通知已发送', 'success');
+  } catch (e) {
+    showToast(e.message, 'error');
+  }
+}
+
+// ============================================================
+// Settings
+// ============================================================
+async function loadSettings() {
+  try {
+    const s = await api('/api/settings');
+    document.getElementById('settingInterval').value = s.interval;
+    document.getElementById('settingCooldown').value = s.notification_cooldown;
+    document.getElementById('settingSound').checked = s.notification_sound;
+  } catch (e) {
+    console.error(e);
+  }
+}
+
+async function saveSettings() {
+  try {
+    await api('/api/settings', 'PUT', {
+      interval: parseInt(document.getElementById('settingInterval').value) || 15,
+      notification_cooldown: parseInt(document.getElementById('settingCooldown').value) || 300,
+      notification_sound: document.getElementById('settingSound').checked,
+    });
+  } catch (e) {
+    showToast(e.message, 'error');
+  }
+}
+
+// ============================================================
+// Browser Notification + SSE
+// ============================================================
+let browserNotifEnabled = false;
+
+function updateBrowserNotifBtn() {
+  const btn = document.getElementById('browserNotifBtn');
+  if (!('Notification' in window)) {
+    btn.textContent = '不支持';
+    btn.disabled = true;
+    return;
+  }
+  if (Notification.permission === 'granted') {
+    btn.textContent = '已开启';
+    btn.className = 'btn btn-sm btn-success';
+    browserNotifEnabled = true;
+  } else if (Notification.permission === 'denied') {
+    btn.textContent = '已拒绝';
+    btn.disabled = true;
+  } else {
+    btn.textContent = '开启';
+    btn.className = 'btn btn-sm btn-outline';
+  }
+}
+
+async function requestBrowserNotif() {
+  if (!('Notification' in window)) {
+    showToast('当前浏览器不支持通知', 'error');
+    return;
+  }
+  const perm = await Notification.requestPermission();
+  if (perm === 'granted') {
+    browserNotifEnabled = true;
+    showToast('浏览器通知已开启', 'success');
+  }
+  updateBrowserNotifBtn();
+}
+
+// 浏览器内提示音（Web Audio API）
+let audioCtx = null;
+function playAlertBeep() {
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.type = 'sine';
+    osc.frequency.value = 880;
+    gain.gain.value = 0.3;
+    osc.start();
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.5);
+    osc.stop(audioCtx.currentTime + 0.5);
+  } catch (e) {
+    // Audio not available
+  }
+}
+
+function connectSSE() {
+  const evtSource = new EventSource('/api/alerts/stream');
+
+  evtSource.onmessage = function(event) {
+    try {
+      const alert = JSON.parse(event.data);
+
+      // 浏览器 Notification
+      if (browserNotifEnabled && Notification.permission === 'granted') {
+        new Notification(alert.title, { body: alert.message });
+      }
+
+      // 浏览器内声音
+      const soundOn = document.getElementById('settingSound').checked;
+      if (soundOn) {
+        playAlertBeep();
+      }
+
+      // Toast 提示
+      const toastType = alert.type === 'high' ? 'error' : (alert.type === 'low' ? 'success' : '');
+      showToast(alert.message, toastType);
+
+      // 刷新列表
+      loadStocks();
+    } catch (e) {
+      console.error('SSE parse error:', e);
+    }
+  };
+
+  evtSource.onerror = function() {
+    // 连接断开后自动重连（EventSource 内置重连机制）
+    console.log('SSE 连接断开，等待重连...');
+  };
+}
+
+// ============================================================
+// Platform Info
+// ============================================================
+async function loadPlatform() {
+  try {
+    const p = await api('/api/platform');
+    const names = { Darwin: 'macOS', Windows: 'Windows', Linux: 'Linux' };
+    document.getElementById('platformInfo').textContent =
+      `系统: ${names[p.platform] || p.platform}`;
+  } catch (e) {}
+}
+
+// ============================================================
+// Sync status
+// ============================================================
+async function syncStatus() {
+  try {
+    const st = await api('/api/monitor/status');
+    monitorRunning = st.running;
+    updateStatusUI();
+  } catch (e) {
+    console.error(e);
+  }
+}
+
+// ============================================================
+// Init
+// ============================================================
+document.addEventListener('DOMContentLoaded', () => {
+  loadSettings();
+  loadPlatform();
+  syncStatus();
+  loadStocks();
+  renderPendingAlerts();
+  updateBrowserNotifBtn();
+  connectSSE();
+
+  // Auto-refresh stock list every 10 seconds
+  setInterval(loadStocks, 10000);
+  // Sync monitor status every 30 seconds
+  setInterval(syncStatus, 30000);
+});
+</script>
+
+</body>
+</html>
